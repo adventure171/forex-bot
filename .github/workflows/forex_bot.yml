@@ -1,0 +1,41 @@
+name: Forex Factory USD Bot
+
+on:
+  schedule:
+    # Pazartesi 08:00 TSİ (05:00 UTC) -> Haftalık Özet
+    - cron: '0 5 * * 1'
+    # Pazartesi-Cuma 08:30 TSİ (05:30 UTC) -> Günlük Hatırlatma
+    - cron: '30 5 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Test modu seçin (weekly veya daily)'
+        required: true
+        default: 'weekly'
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python Kurulumu
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Kütüphaneleri Yükle
+        run: pip install requests deep-translator
+
+      - name: Botu Çalıştır
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            python bot.py ${{ github.event.inputs.mode }}
+          elif [ "${{ github.event.schedule }}" == "0 5 * * 1" ]; then
+            python bot.py weekly
+          else
+            python bot.py daily
+          fi
